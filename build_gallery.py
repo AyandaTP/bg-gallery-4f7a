@@ -2,7 +2,7 @@
 """Rebuild the Brand Guardian gallery from the engine folders and (optionally) redeploy.
 
   python build_gallery.py            # build only  -> ./site
-  python build_gallery.py --deploy   # build, then deploy to Vercel (needs VERCEL_TOKEN in token.txt or env)
+  python build_gallery.py --deploy   # build, then deploy to Vercel (commit + push to GitHub AyandaTP/brand-guardian-gallery; Vercel auto-deploys)
 """
 import hashlib, html, json, os, re, shutil, subprocess, sys, time
 from pathlib import Path
@@ -14,6 +14,7 @@ DL = Path(r"C:\Users\past9\Downloads\Brand Guardian\visual-v3")
 DL_SLIDES = DL / "round-4" / "slides"
 SITE = HERE / "site"
 PROJECT = "brand-guardian-gallery"
+LIVE_URL = "https://brand-guardian-gallery.vercel.app"
 
 BRANDS = [("guavas", "Guavas"), ("creek-collection", "The Creek Collection"), ("creek-retreats", "Creek Retreats")]
 LABELS = {
@@ -95,20 +96,23 @@ def build():
     (SITE / "data.js").write_text("window.GALLERY=" + json.dumps(dict(brands=BRANDS, posts=data, built=stamp), ensure_ascii=False) + ";", encoding="utf8")
     for f in ("index.html", "style.css", "app.js"): shutil.copy(HERE / "template" / f, SITE / f)
     (SITE / "robots.txt").write_text("User-agent: *\nDisallow: /\n")
-    (SITE / "vercel.json").write_text(json.dumps({"headers": [{"source": "/(.*)", "headers": [{"key": "X-Robots-Tag", "value": "noindex, nofollow"}]},
+    (HERE / "vercel.json").write_text(json.dumps({"outputDirectory": "site", "headers": [{"source": "/(.*)", "headers": [{"key": "X-Robots-Tag", "value": "noindex, nofollow"}]},
         {"source": "/img/(.*)", "headers": [{"key": "Cache-Control", "value": "public, max-age=3600"}]}]}))
     ni = sum(len(p["slides"]) for p in data)
     mb = sum(f.stat().st_size for f in SITE.rglob("*") if f.is_file()) / 1e6
     print(f"built {len(data)} posts, {ni} images, {mb:.1f} MB -> {SITE}")
 
 def deploy():
-    tok = os.environ.get("VERCEL_TOKEN") or (HERE / "token.txt").read_text().strip()
-    env = dict(os.environ, VERCEL_TOKEN=tok)
-    npx = shutil.which("npx.cmd") or shutil.which("npx")
-    r = subprocess.run([npx, "-y", "vercel@latest", "deploy", "--prod", "--yes", "--name", PROJECT, "--token", tok],
-                       cwd=SITE, env=env, capture_output=True, text=True)
-    print(r.stdout[-1500:], r.stderr[-1500:])
-    sys.exit(r.returncode)
+    """Commit the rebuilt site and push: Vercel (Guavas account ap-5841, project brand-guardian-gallery) deploys from git."""
+    env = dict(os.environ, GH_GUARD_ACCOUNT="AyandaTP", GIT_TERMINAL_PROMPT="0")
+    run = lambda *a: subprocess.run(a, cwd=HERE, env=env, capture_output=True, text=True)
+    run("git", "add", "-A", ".")
+    c = run("git", "commit", "-m", "Gallery update " + time.strftime("%Y-%m-%d %H:%M"))
+    print((c.stdout or c.stderr).strip()[:300])
+    r = run("git", "push", "origin", "main")
+    print((r.stdout + r.stderr).strip()[-400:])
+    if r.returncode: sys.exit(r.returncode)
+    print("pushed; Vercel deploys in about 30 seconds ->", LIVE_URL)
 
 if __name__ == "__main__":
     build()
