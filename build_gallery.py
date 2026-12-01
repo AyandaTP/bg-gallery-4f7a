@@ -26,6 +26,8 @@ LABELS = {
  "r5-creek-retreats-2": "Choosing a country for your offsite", "r5-creek-retreats-3": "Guide: a strategy day away", "r5-creek-retreats-4": "Guide: planning a board retreat",
  "r5-creek-retreats-5": "Private house or venue", "r5b-retreats-1": "What an offsite needs from its house",
  "sample-creek-retreats-why-a-team-offsite-works-better-in-one": "Team offsite: house or hotel", "creek-retreats-v3": "Cover and stat carousel",
+ "r7-guavas-1": "Bank said no, wages due", "r7-guavas-3": "Wages Friday, quiet till", "r7-collection-2": "House aired before you land",
+ "r7-retreats-1": "Dinner over slide nine", "r7-retreats-3": "Who agreed what",
 }
 
 def norm_key(name):
