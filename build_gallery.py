@@ -2,7 +2,7 @@
 """Rebuild the Brand Guardian gallery from the engine folders and (optionally) redeploy.
 
   python build_gallery.py            # build only  -> ./site
-  python build_gallery.py --deploy   # build, then deploy to Vercel (commit + push to GitHub AyandaTP/brand-guardian-gallery; Vercel auto-deploys)
+  python build_gallery.py --deploy   # build, then publish (commit + push to GitHub AyandaTP/bg-gallery-4f7a; GitHub Pages publishes /docs)
 """
 import hashlib, html, json, os, re, shutil, subprocess, sys, time
 from pathlib import Path
@@ -12,9 +12,8 @@ HERE = Path(__file__).resolve().parent
 APPROVALS = Path(r"C:\Users\past9\Desktop\projects\brand-guardian\engine-visual-v3\visual-v3\approvals\2026-12-01")
 DL = Path(r"C:\Users\past9\Downloads\Brand Guardian\visual-v3")
 DL_SLIDES = DL / "round-4" / "slides"
-SITE = HERE / "site"
-PROJECT = "brand-guardian-gallery"
-LIVE_URL = "https://brand-guardian-gallery.vercel.app"
+SITE = HERE / "docs"  # GitHub Pages serves /docs
+LIVE_URL = "https://ayandatp.github.io/bg-gallery-4f7a/"
 
 BRANDS = [("guavas", "Guavas"), ("creek-collection", "The Creek Collection"), ("creek-retreats", "Creek Retreats")]
 LABELS = {
@@ -96,14 +95,13 @@ def build():
     (SITE / "data.js").write_text("window.GALLERY=" + json.dumps(dict(brands=BRANDS, posts=data, built=stamp), ensure_ascii=False) + ";", encoding="utf8")
     for f in ("index.html", "style.css", "app.js"): shutil.copy(HERE / "template" / f, SITE / f)
     (SITE / "robots.txt").write_text("User-agent: *\nDisallow: /\n")
-    (HERE / "vercel.json").write_text(json.dumps({"outputDirectory": "site", "headers": [{"source": "/(.*)", "headers": [{"key": "X-Robots-Tag", "value": "noindex, nofollow"}]},
-        {"source": "/img/(.*)", "headers": [{"key": "Cache-Control", "value": "public, max-age=3600"}]}]}))
+    (SITE / ".nojekyll").write_text("")
     ni = sum(len(p["slides"]) for p in data)
     mb = sum(f.stat().st_size for f in SITE.rglob("*") if f.is_file()) / 1e6
     print(f"built {len(data)} posts, {ni} images, {mb:.1f} MB -> {SITE}")
 
 def deploy():
-    """Commit the rebuilt site and push: Vercel (Guavas account ap-5841, project brand-guardian-gallery) deploys from git."""
+    """Commit the rebuilt site and push: GitHub Pages (account AyandaTP, repo bg-gallery-4f7a, /docs) publishes it in about a minute."""
     env = dict(os.environ, GH_GUARD_ACCOUNT="AyandaTP", GIT_TERMINAL_PROMPT="0")
     run = lambda *a: subprocess.run(a, cwd=HERE, env=env, capture_output=True, text=True)
     run("git", "add", "-A", ".")
@@ -112,7 +110,7 @@ def deploy():
     r = run("git", "push", "origin", "main")
     print((r.stdout + r.stderr).strip()[-400:])
     if r.returncode: sys.exit(r.returncode)
-    print("pushed; Vercel deploys in about 30 seconds ->", LIVE_URL)
+    print("pushed; Pages publishes in about a minute ->", LIVE_URL)
 
 if __name__ == "__main__":
     build()
